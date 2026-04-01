@@ -1,6 +1,6 @@
 # Genie Space Promotion: Quick Start Guide
 
-This tool automates moving a Databricks **Genie Space** from **DEV** to **UAT**. It automatically updates your Catalogs, Schemas, and SQL queries so they work in the new environment instantly.
+This tool automates moving a Databricks **Genie Space** from **Environment A** to **Environment B**. It automatically updates your Catalogs, Schemas, and SQL queries so they work in the new environment instantly.
 
 ---
 
