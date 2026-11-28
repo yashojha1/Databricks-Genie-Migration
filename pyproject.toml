@@ -1,13 +1,16 @@
 [project]
-name = "databricks-genie-migration-main"
+name = "databricks-genie-migration"
 version = "0.1.0"
-description = "Add your description here"
+description = "Export, transform, and deploy Databricks Genie Spaces"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+  "python-dotenv>=1.0.0",
+  "requests>=2.31.0",
+]
 
 [project.scripts]
-databricks-genie-migration-main = "databricks_genie_migration_main:main"
+databricks-genie-migration = "databricks_genie_migration.main:main"
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]

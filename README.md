@@ -56,21 +56,22 @@ flowchart LR
 
 | Step | Module | Result |
 |---|---|---|
-| 1. Export | `export_space.py` | Downloads the Genie Space JSON from the source workspace |
-| 2. Transform | `transform_space.py` | Updates catalogs, schemas, SQL, and Space metadata |
-| 3. Deploy | `deploy_space.py` | Creates or updates the Genie Space in the target workspace |
+| 1. Export | `src/databricks_genie_migration/pipeline/export_space.py` | Downloads the Genie Space JSON from the source workspace |
+| 2. Transform | `src/databricks_genie_migration/pipeline/transform_space.py` | Updates catalogs, schemas, SQL, and Space metadata |
+| 3. Deploy | `src/databricks_genie_migration/pipeline/deploy_space.py` | Creates or updates the Genie Space in the target workspace |
 
 Additional utilities include:
 
-- `fix_serialized_space.py` — repairs or normalizes serialized Space content
-- `artifact_paths.py` — creates consistent, timestamped artifact locations
-- `auth.py` — manages PAT and Entra ID authentication
+- `scripts/fix_serialized_space.py` — repairs or normalizes serialized Space content
+- `src/databricks_genie_migration/artifact_paths.py` — creates consistent, timestamped artifact locations
+- `src/databricks_genie_migration/auth.py` — manages PAT and Entra ID authentication
 
 ## 🚀 Quick Start
 
 ### 1. Prerequisites
 
 - Python **3.12 or newer**
+- [uv](https://docs.astral.sh/uv/) for project environment management
 - Access to the source and target Databricks workspaces
 - A SQL Warehouse ID in the target workspace
 - One of the following authentication methods:
@@ -83,20 +84,13 @@ Additional utilities include:
 git clone <repository-url>
 cd Databricks-Genie-Migration-main
 
-python3 -m venv .venv
-source .venv/bin/activate
-
-python -m pip install --upgrade pip
-pip install -r requirements.txt
+uv sync
 ```
 
 **Windows PowerShell:**
 
 ```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
+uv sync
 ```
 
 ### 3. Create the Environment File
@@ -189,7 +183,7 @@ OUT_DIR=./artifacts
 Run the complete promotion pipeline:
 
 ```bash
-python main.py
+uv run databricks-genie-migration
 ```
 
 The pipeline will:
@@ -206,7 +200,7 @@ After the first successful deployment:
 
 1. Copy the new target Space ID printed by the tool.
 2. Set `TARGET_SPACE_ID` in `.env`.
-3. Run `python main.py` again.
+3. Run `uv run databricks-genie-migration` again.
 
 Subsequent runs update the existing target Space instead of creating duplicates.
 
@@ -252,15 +246,14 @@ Add each service principal to its respective workspace and assign the equivalent
 ## 🧰 Utility Modules
 
 ```text
-main.py                  Pipeline entry point
-config.py                Environment loading and validation
-auth.py                  PAT and Entra OAuth authentication
-export_space.py          Export from source workspace
-transform_space.py       Catalog and schema transformations
-deploy_space.py          Create or update target deployment
-deploy_result.json       Deployment response artifact
-fix_serialized_space.py  Serialized payload repair utility
-artifact_paths.py        Timestamped artifact path management
+src/databricks_genie_migration/main.py               Pipeline entry point
+src/databricks_genie_migration/config.py             Environment loading and validation
+src/databricks_genie_migration/auth.py                PAT and Entra OAuth authentication
+src/databricks_genie_migration/pipeline/export_space.py   Export from source workspace
+src/databricks_genie_migration/pipeline/transform_space.py Catalog and schema transformations
+src/databricks_genie_migration/pipeline/deploy_space.py Create or update target deployment
+src/databricks_genie_migration/artifact_paths.py      Timestamped artifact path management
+scripts/fix_serialized_space.py                       Serialized payload repair utility
 ```
 
 ## 🛠️ Troubleshooting
@@ -271,7 +264,7 @@ artifact_paths.py        Timestamped artifact path management
 | `403 User not authorized` | Identity lacks workspace or resource access | Add the user/SPN and verify permissions |
 | `SPN token request failed` | Tenant or SPN credentials are incorrect | Check tenant ID, client ID, secret, and token permissions |
 | `404 Not Found` | Source Space ID or endpoint is incorrect | Confirm the 32-character ID and workspace host |
-| `ModuleNotFoundError` | Dependencies or virtual environment are missing | Activate `.venv` and run `pip install -r requirements.txt` |
+| `ModuleNotFoundError` | Dependencies or environment are missing | Run `uv sync` before running the CLI |
 | `Required environment variable is missing` | `.env` value is absent or empty | Add the missing variable and retry |
 
 ### Useful Checks
