@@ -29,26 +29,37 @@ def _optional(key: str, default: str = "") -> str:
     return os.getenv(key, default).strip()
 
 
+VALID_AUTH_TYPES = ("pat", "spn")
+
+
 @dataclass(frozen=True)
 class Config:
-    # DEV workspace
-    dev_host: str
-    dev_token: str
-    dev_space_id: str
-    dev_catalog: str
+    # Authentication
+    auth_type: str              # "pat" or "spn"
+    azure_tenant_id: str        # SPN only (shared by source and target)
 
-    # UAT workspace
-    uat_host: str
-    uat_token: str
-    uat_warehouse_id: str
-    uat_catalog: str
+    # Source workspace (Genie space is exported from here)
+    source_host: str
+    source_token: str           # PAT only
+    source_client_id: str       # SPN only
+    source_client_secret: str   # SPN only
+    source_space_id: str
+    source_catalog: str
+
+    # Target workspace (Genie space is deployed here)
+    target_host: str
+    target_token: str           # PAT only
+    target_client_id: str       # SPN only
+    target_client_secret: str   # SPN only
+    target_warehouse_id: str
+    target_catalog: str
 
     # Schema mapping (parsed dict)
     schema_map: dict
 
     # Deployment settings
-    uat_space_id: str       # blank = create new; filled = update existing
-    uat_parent_path: str
+    target_space_id: str        # blank = create new; filled = update existing
+    target_parent_path: str
     title_suffix: str
 
     # Artifact storage
@@ -58,7 +69,7 @@ class Config:
 def load_config() -> Config:
     """Parse and validate all environment variables, return a Config instance."""
 
-    # Parse SCHEMA_MAP string  →  {"dev_schema": "uat_schema", ...}
+    # Parse SCHEMA_MAP string  →  {"source_schema": "target_schema", ...}
     schema_map_str = _optional("SCHEMA_MAP", "")
     schema_map: dict = {}
     for pair in schema_map_str.split(","):
@@ -66,27 +77,44 @@ def load_config() -> Config:
             k, v = pair.strip().split(":", 1)
             schema_map[k.strip()] = v.strip()
 
-    return Config(
-        # DEV
-        dev_host        = _require("DEV_HOST").rstrip("/"),
-        dev_token       = _require("DEV_TOKEN"),
-        dev_space_id    = _require("DEV_SPACE_ID"),
-        dev_catalog     = _require("DEV_CATALOG"),
+    auth_type = _optional("AUTH_TYPE", "pat").lower()
+    if auth_type not in VALID_AUTH_TYPES:
+        raise EnvironmentError(
+            f"[CONFIG] AUTH_TYPE must be one of {VALID_AUTH_TYPES}, got '{auth_type}'."
+        )
+    is_spn = auth_type == "spn"
+    by_auth = _require if is_spn else _optional
+    by_pat = _optional if is_spn else _require
 
-        # UAT
-        uat_host        = _require("UAT_HOST").rstrip("/"),
-        uat_token       = _require("UAT_TOKEN"),
-        uat_warehouse_id= _require("UAT_WAREHOUSE_ID"),
-        uat_catalog     = _require("UAT_CATALOG"),
+    return Config(
+        # Auth
+        auth_type            = auth_type,
+        azure_tenant_id      = by_auth("AZURE_TENANT_ID"),
+
+        # Source
+        source_host          = _require("SOURCE_HOST").rstrip("/"),
+        source_token         = by_pat("SOURCE_TOKEN"),
+        source_client_id     = by_auth("SOURCE_CLIENT_ID"),
+        source_client_secret = by_auth("SOURCE_CLIENT_SECRET"),
+        source_space_id      = _require("SOURCE_SPACE_ID"),
+        source_catalog       = _require("SOURCE_CATALOG"),
+
+        # Target
+        target_host          = _require("TARGET_HOST").rstrip("/"),
+        target_token         = by_pat("TARGET_TOKEN"),
+        target_client_id     = by_auth("TARGET_CLIENT_ID"),
+        target_client_secret = by_auth("TARGET_CLIENT_SECRET"),
+        target_warehouse_id  = _require("TARGET_WAREHOUSE_ID"),
+        target_catalog       = _require("TARGET_CATALOG"),
 
         # Mapping
-        schema_map      = schema_map,
+        schema_map           = schema_map,
 
         # Deployment
-        uat_space_id    = _optional("UAT_SPACE_ID", ""),
-        uat_parent_path = _optional("UAT_PARENT_PATH", "/Workspace/eltl/Genie/UAT"),
-        title_suffix    = _optional("TITLE_SUFFIX", " [UAT]"),
+        target_space_id      = _optional("TARGET_SPACE_ID", ""),
+        target_parent_path   = _optional("TARGET_PARENT_PATH", "/Workspace/eltl/Genie/UAT"),
+        title_suffix         = _optional("TITLE_SUFFIX", ""),
 
         # Storage
-        out_dir         = _optional("OUT_DIR", "./artifacts"),
+        out_dir              = _optional("OUT_DIR", "./artifacts"),
     )

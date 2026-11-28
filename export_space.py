@@ -3,7 +3,7 @@ export_space.py
 ---------------
 Step 1 of the Genie Space Promotion Framework.
 
-Fetches a Genie space from the DEV workspace via the Databricks Management
+Fetches a Genie space from the source workspace via the Databricks Management
 API (GET /api/2.0/genie/spaces/<id>?include_serialized_space=true) and
 saves the full JSON payload to the local artifacts directory.
 
@@ -11,17 +11,18 @@ All configuration is read from the Config object (populated via .env).
 """
 
 import json
-import os
 import sys
 
 import requests
 
+from artifact_paths import export_path
+from auth import get_auth_headers
 from config import Config
 
 
 def export_genie_space(cfg: Config) -> str:
     """
-    Export a Genie space from the DEV workspace.
+    Export a Genie space from the source workspace.
 
     Parameters
     ----------
@@ -39,21 +40,14 @@ def export_genie_space(cfg: Config) -> str:
         On any HTTP error or missing required field in the API response.
     """
 
-    # Determine output file path
-    os.makedirs(cfg.out_dir, exist_ok=True)
-    out_file = os.path.join(cfg.out_dir, f"{cfg.dev_space_id}_dev.json")
-
     # Build API request
     url = (
-        f"{cfg.dev_host}/api/2.0/genie/spaces/{cfg.dev_space_id}"
+        f"{cfg.source_host}/api/2.0/genie/spaces/{cfg.source_space_id}"
         "?include_serialized_space=true"
     )
-    headers = {
-        "Authorization": f"Bearer {cfg.dev_token}",
-        "Content-Type":  "application/json",
-    }
+    headers = get_auth_headers(cfg, "source")
 
-    print(f"[EXPORT] Fetching Genie space from DEV workspace...")
+    print(f"[EXPORT] Fetching Genie space from source workspace...")
     print(f"         URL      : {url}")
 
     resp = requests.get(url, headers=headers, timeout=30)
@@ -71,12 +65,13 @@ def export_genie_space(cfg: Config) -> str:
         if field not in space:
             print(
                 f"[ERROR] Missing field '{field}' in API response. "
-                "Check your DEV_SPACE_ID and API permissions.",
+                "Check your SOURCE_SPACE_ID and API permissions.",
                 file=sys.stderr,
             )
             sys.exit(1)
 
-    # Persist the raw export
+    # Persist the raw export under <OUT_DIR>/<DD-MM-YYYY>/<genie name>/
+    out_file = export_path(cfg.out_dir, space.get("title", ""), space["space_id"])
     with open(out_file, "w", encoding="utf-8") as f:
         json.dump(space, f, indent=2)
 

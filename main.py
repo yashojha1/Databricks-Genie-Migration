@@ -4,9 +4,9 @@ main.py
 Genie Space Promotion Framework — Entry Point
 
 Orchestrates the three-step promotion pipeline:
-  1. Export  – fetch the Genie space from DEV workspace
-  2. Transform – rewrite catalog/schema identifiers for UAT
-  3. Deploy  – push the transformed space to UAT workspace
+  1. Export    – fetch the Genie space from the source workspace
+  2. Transform – rewrite catalog/schema identifiers for the target workspace
+  3. Deploy    – push the transformed space to the target workspace
 
 Usage
 -----
@@ -27,7 +27,7 @@ from deploy_space import deploy_space
 
 BANNER = """
 ╔══════════════════════════════════════════════════════════╗
-║       Genie Space Promotion Framework  (DEV → UAT)       ║
+║    Genie Space Promotion Framework  (SOURCE → TARGET)    ║
 ╚══════════════════════════════════════════════════════════╝
 """
 
@@ -45,14 +45,16 @@ def main() -> None:
         print(f"\n[FATAL] {exc}", file=sys.stderr)
         sys.exit(1)
 
-    print(f"  DEV workspace : {cfg.dev_host}")
-    print(f"  UAT workspace : {cfg.uat_host}")
-    print(f"  Genie Space   : {cfg.dev_space_id}")
-    print(f"  Catalog map   : {cfg.dev_catalog} → {cfg.uat_catalog}")
+    auth_label = "SPN (Entra ID OAuth M2M)" if cfg.auth_type == "spn" else "PAT"
+    print(f"  Auth type        : {auth_label}")
+    print(f"  Source workspace : {cfg.source_host}")
+    print(f"  Target workspace : {cfg.target_host}")
+    print(f"  Genie Space      : {cfg.source_space_id}")
+    print(f"  Catalog map      : {cfg.source_catalog} → {cfg.target_catalog}")
     if cfg.schema_map:
-        print(f"  Schema map    : {cfg.schema_map}")
-    mode = "UPDATE existing space" if cfg.uat_space_id else "CREATE new space"
-    print(f"  Deploy mode   : {mode}")
+        print(f"  Schema map       : {cfg.schema_map}")
+    mode = "UPDATE existing space" if cfg.target_space_id else "CREATE new space"
+    print(f"  Deploy mode      : {mode}")
     print()
 
     start = time.time()
